@@ -1,0 +1,14 @@
+import { type INestApplication, ValidationPipe } from '@nestjs/common';
+
+// Shared by main.ts and the e2e tests, so tests run with the real settings.
+export function configureApp(app: INestApplication): void {
+  app.setGlobalPrefix('api');
+  app.enableCors({ origin: process.env.CORS_ORIGIN });
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  );
+}
