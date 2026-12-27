@@ -14,6 +14,9 @@ export function CartPage() {
   if (isError) return <LoadError onRetry={() => void refetch()} />;
 
   const lines = getCartLines(cart, products);
+  const canCheckout = lines.every(
+    ({ product, quantity }) => quantity <= maxQuantityFor(product),
+  );
 
   if (lines.length === 0) {
     return (
@@ -71,6 +74,20 @@ export function CartPage() {
           {formatMoney(getTotalCents(lines))}
         </span>
       </p>
+      <div className="mt-4 flex justify-end">
+        {canCheckout ? (
+          <Link
+            to="/checkout"
+            className="rounded-md bg-emerald-700 px-5 py-2.5 font-medium text-white hover:bg-emerald-800"
+          >
+            Go to checkout
+          </Link>
+        ) : (
+          <p className="text-red-700">
+            Reduce the marked quantities to continue.
+          </p>
+        )}
+      </div>
     </>
   );
 }
