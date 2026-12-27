@@ -26,7 +26,7 @@ export class OrdersService {
     return order;
   }
 
-    async create(dto: CreateOrderDto): Promise<Order> {
+  async create(dto: CreateOrderDto): Promise<Order> {
     return this.dataSource.transaction(async (manager) => {
       const products = await manager.find(Product, {
         where: { id: In(dto.items.map((item) => item.productId)) },
