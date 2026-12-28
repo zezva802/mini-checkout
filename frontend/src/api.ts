@@ -59,6 +59,12 @@ export function getOrder(id: string): Promise<Order> {
   return request(`/orders/${encodeURIComponent(id)}`);
 }
 
+export function cancelOrder(id: string): Promise<Order> {
+  return request(`/orders/${encodeURIComponent(id)}/cancel`, {
+    method: 'POST',
+  });
+}
+
 export function createOrder(input: CreateOrderInput): Promise<Order> {
   return request('/orders', {
     method: 'POST',

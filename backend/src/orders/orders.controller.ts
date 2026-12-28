@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Post,
@@ -22,5 +23,17 @@ export class OrdersController {
   @Get(':id')
   findOne(@Param('id', ParseUUIDPipe) id: string): Promise<Order> {
     return this.ordersService.findOne(id);
+  }
+
+  @Post(':id/confirm')
+  @HttpCode(200)
+  confirm(@Param('id', ParseUUIDPipe) id: string): Promise<Order> {
+    return this.ordersService.confirm(id);
+  }
+
+  @Post(':id/cancel')
+  @HttpCode(200)
+  cancel(@Param('id', ParseUUIDPipe) id: string): Promise<Order> {
+    return this.ordersService.cancel(id);
   }
 }

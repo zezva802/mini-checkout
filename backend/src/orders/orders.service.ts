@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { DataSource, In } from 'typeorm';
+import { DataSource, EntityManager, In } from 'typeorm';
 import { Product } from '../products/product.entity.js';
 import { calculateTotalCents } from './calculate-total.js';
 import { CreateOrderDto } from './dto/create-order.dto.js';
@@ -65,5 +65,53 @@ export class OrdersService {
         }),
       );
     });
+  }
+
+  confirm(id: string): Promise<Order> {
+    return this.dataSource.transaction(async (manager) => {
+      const order = await this.lockPendingOrder(manager, id);
+      order.status = OrderStatus.Confirmed;
+      return manager.save(order);
+    });
+  }
+
+  cancel(id: string): Promise<Order> {
+    return this.dataSource.transaction(async (manager) => {
+      const order = await this.lockPendingOrder(manager, id);
+
+      // Same lock order as create(), so the two cannot deadlock.
+      const products = await manager.find(Product, {
+        where: { id: In(order.items.map((item) => item.productId)) },
+        order: { id: 'ASC' },
+        lock: { mode: 'pessimistic_write' },
+      });
+      for (const product of products) {
+        const item = order.items.find((i) => i.productId === product.id);
+        product.stock += item?.quantity ?? 0;
+      }
+      await manager.save(products);
+
+      order.status = OrderStatus.Cancelled;
+      return manager.save(order);
+    });
+  }
+
+  // The lock makes a second confirm or cancel wait, then fail the status check.
+  private async lockPendingOrder(
+    manager: EntityManager,
+    id: string,
+  ): Promise<Order> {
+    const order = await manager.findOne(Order, {
+      where: { id },
+      lock: { mode: 'pessimistic_write' },
+    });
+    if (!order) {
+      throw new NotFoundException(`Order ${id} not found`);
+    }
+    if (order.status !== OrderStatus.Pending) {
+      throw new ConflictException(`Order is already ${order.status}`);
+    }
+    order.items = await manager.findBy(OrderItem, { orderId: id });
+    return order;
   }
 }

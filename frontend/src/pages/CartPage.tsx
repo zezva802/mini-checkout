@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { getCartLines, getTotalCents, maxQuantityFor } from '../cart/cart';
 import { useCart } from '../cart/CartContext';
 import { LoadError } from '../components/LoadError';
+import { OrderTotals } from '../components/OrderTotals';
 import { QuantityPicker } from '../components/QuantityPicker';
 import { formatMoney } from '../formatMoney';
 import { useProducts } from '../useProducts';
@@ -68,12 +69,9 @@ export function CartPage() {
           </li>
         ))}
       </ul>
-      <p className="mt-6 flex justify-end gap-6 text-lg font-semibold">
-        <span>Total</span>
-        <span className="tabular-nums">
-          {formatMoney(getTotalCents(lines))}
-        </span>
-      </p>
+      <div className="mt-6 ml-auto w-56">
+        <OrderTotals totalCents={getTotalCents(lines)} />
+      </div>
       <div className="mt-4 flex justify-end">
         {canCheckout ? (
           <Link

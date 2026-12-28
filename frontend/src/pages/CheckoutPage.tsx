@@ -5,6 +5,7 @@ import { createOrder } from '../api';
 import { getCartLines, getTotalCents } from '../cart/cart';
 import { useCart } from '../cart/CartContext';
 import { LoadError } from '../components/LoadError';
+import { OrderTotals } from '../components/OrderTotals';
 import { formatMoney } from '../formatMoney';
 import { useProducts } from '../useProducts';
 
@@ -112,12 +113,9 @@ export function CheckoutPage() {
               </li>
             ))}
           </ul>
-          <p className="mt-4 flex justify-between border-t border-stone-200 pt-4 text-lg font-semibold">
-            <span>Total</span>
-            <span className="tabular-nums">
-              {formatMoney(getTotalCents(lines))}
-            </span>
-          </p>
+          <div className="mt-4 border-t border-stone-200 pt-4">
+            <OrderTotals totalCents={getTotalCents(lines)} />
+          </div>
         </section>
       </div>
     </>

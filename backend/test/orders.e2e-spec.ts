@@ -128,4 +128,39 @@ describe('Orders (e2e)', () => {
       items: items.map((item) => ({ productId: mug.id, ...item })),
     }).expect(400);
   });
+
+  it('returns the stock only once when an order is cancelled twice', async () => {
+    const { body: order } = await postOrder({
+      ...customer,
+      items: [
+        { productId: mug.id, quantity: 3 },
+        { productId: keyboard.id, quantity: 1 },
+      ],
+    }).expect(201);
+    const cancel = () =>
+      request(app.getHttpServer()).post(`/api/orders/${order.id}/cancel`);
+
+    const responses = await Promise.all([cancel(), cancel()]);
+
+    const statuses = responses.map((r) => r.status).sort((a, b) => a - b);
+    expect(statuses).toEqual([200, 409]);
+    expect(await stockOf(mug)).toBe(10);
+    expect(await stockOf(keyboard)).toBe(1);
+  });
+
+  it('confirms a pending order, which can then no longer be cancelled', async () => {
+    const { body: order } = await postOrder({
+      ...customer,
+      items: [{ productId: mug.id, quantity: 1 }],
+    }).expect(201);
+    const server = app.getHttpServer();
+
+    const confirmed = await request(server)
+      .post(`/api/orders/${order.id}/confirm`)
+      .expect(200);
+    expect(confirmed.body.status).toBe('confirmed');
+
+    await request(server).post(`/api/orders/${order.id}/cancel`).expect(409);
+    expect(await stockOf(mug)).toBe(9);
+  });
 });

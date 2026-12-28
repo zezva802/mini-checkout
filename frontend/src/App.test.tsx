@@ -84,7 +84,7 @@ describe('App', () => {
       screen.getByRole('button', { name: 'Increase Mug quantity' }),
     );
 
-    expect(screen.getAllByText('$25.98')).toHaveLength(2);
+    expect(screen.getAllByText('$25.98')).toHaveLength(3);
     expect(
       screen.getByRole('button', { name: 'Increase Mug quantity' }),
     ).toBeDisabled();
@@ -134,5 +134,28 @@ describe('App', () => {
       'Only 0 left in stock',
     );
     expect(screen.getByRole('link', { name: 'Cart (1)' })).toBeInTheDocument();
+  });
+
+  it('cancels an order from the confirmation page', async () => {
+    let status: Order['status'] = 'pending';
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/cancel')) status = 'cancelled';
+        return Response.json(
+          url.includes('/orders') ? { ...order, status } : products,
+        );
+      }),
+    );
+
+    await placeOrder();
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Cancel order' }),
+    );
+
+    expect(await screen.findByText('Order cancelled')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Cancel order' }),
+    ).not.toBeInTheDocument();
   });
 });
